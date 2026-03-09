@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>History – SoundClear</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .hist-list{display:flex;flex-direction:column;gap:10px}
+    .hist-item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;transition:border-color .2s}
+    .hist-item:hover{border-color:var(--border2)}
+    .h-icon{font-size:24px;flex-shrink:0}
+    .h-info{flex:1;min-width:120px}
+    .h-name{font-size:14px;font-weight:600;margin-bottom:2px;color:var(--text)}
+    .h-meta{font-size:11px;color:var(--text2);font-family:var(--font-mono)}
+    .h-badge{padding:3px 10px;border-radius:20px;font-size:10px;background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.18);font-family:var(--font-mono);white-space:nowrap}
+    .h-date{font-size:11px;color:var(--text3);font-family:var(--font-mono);white-space:nowrap}
+    .h-del{background:transparent;border:1px solid var(--border);color:var(--text3);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
+    .h-del:hover{border-color:var(--red);color:var(--red)}
+    .empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+    .empty-state p{margin-bottom:20px;font-size:15px}
+  </style>
+</head><body class="desktop-mode">
+<nav class="navbar">
+  <div class="nav-brand"><div class="brand-logo"><canvas id="navLogoCanvas" width="32" height="32"></canvas></div><span class="brand-name">SoundClear</span></div>
+  <div class="nav-center"><a href="../index.html" class="nav-link">Studio</a><a href="dashboard.html" class="nav-link">Dashboard</a><a href="history.html" class="nav-link active">History</a></div>
+  <div class="nav-right">
+    <button class="mode-toggle" id="modeToggle"><span id="modeIcon">🖥</span><span class="mode-label" id="modeLabel">Desktop</span></button>
+    <div id="navGuest" class="nav-auth-btns"><button class="btn-ghost" id="navLoginBtn">Login</button><button class="btn-primary nav-signup" id="navSignupBtn">Sign Up</button></div>
+    <div id="navUser" class="user-pill" style="display:none">
+      <div class="user-avatar-ring"><span class="user-avatar" id="userAvatar">?</span></div>
+      <span class="user-name" id="userNameNav">User</span>
+      <div class="user-dropdown">
+        <div class="dropdown-header"><span class="dropdown-name" id="dropName">User</span><span class="dropdown-email" id="dropEmail"></span></div>
+        <a href="profile.html">⚙ Profile</a><a href="#" id="logoutBtn" class="logout-link">⎋ Logout</a>
+      </div>
+    </div>
+  </div>
+</nav>
+<main style="max-width:1080px;margin:0 auto;padding:28px 20px 80px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+    <h1 style="font-size:22px;font-weight:700">📁 Processing History</h1>
+    <button class="btn-secondary" id="clearAll" style="font-size:13px">🗑 Clear All</button>
+  </div>
+  <div class="card"><div id="histList" class="hist-list"></div></div>
+</main>
+<footer class="footer"><p>SoundClear History</p></footer>
+<div class="auth-overlay" id="authModal" style="display:none">
+  <div class="auth-box" style="max-width:460px;grid-template-columns:1fr">
+    <button class="auth-close" id="authClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="auth-right" style="padding:36px 32px">
+      <div class="auth-tabs"><button class="auth-tab active" id="authTabLogin">Login</button><button class="auth-tab" id="authTabSignup">Sign Up</button></div>
+      <div id="authLoginForm">
+        <h3 class="auth-form-title">Welcome back 👋</h3><p class="auth-form-sub">Sign in to view your history</p>
+        <div class="form-field"><label>Email</label><div class="input-wrap"><input type="email" id="loginEmail" class="form-input" placeholder="you@example.com" style="padding-left:14px"/></div></div>
+        <div class="form-field"><label>Password</label><div class="input-wrap"><input type="password" id="loginPass" class="form-input" placeholder="Password" style="padding-left:14px"/></div></div>
+        <div class="form-error" id="loginError"></div>
+        <button class="btn-auth" id="loginSubmit"><span>Sign In</span></button>
+        <div class="auth-divider"><span>or</span></div><button class="btn-demo" id="demoLogin">Demo Account</button>
+        <p class="auth-switch">No account? <a href="#" id="switchToSignup">Sign up →</a></p>
+      </div>
+      <div id="authSignupForm" style="display:none">
+        <h3 class="auth-form-title">Create account</h3>
+        <div class="form-field"><label>Name</label><div class="input-wrap"><input type="text" id="signupName" class="form-input" placeholder="Jane Doe" style="padding-left:14px"/></div></div>
+        <div class="form-field"><label>Email</label><div class="input-wrap"><input type="email" id="signupEmail" class="form-input" placeholder="you@example.com" style="padding-left:14px"/></div></div>
+        <div class="form-field"><label>Password</label><div class="input-wrap"><input type="password" id="signupPass" class="form-input" placeholder="Min 8 chars" style="padding-left:14px"/></div></div>
+        <div class="form-field"><label>Confirm</label><div class="input-wrap"><input type="password" id="signupConfirm" class="form-input" placeholder="Repeat password" style="padding-left:14px"/></div></div>
+        <div class="form-error" id="signupError"></div>
+        <button class="btn-auth" id="signupSubmit"><span>Create Account</span></button>
+        <p class="auth-switch">Have account? <a href="#" id="switchToLogin">Sign in →</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  drawNavLogo&&drawNavLogo();
+  document.getElementById('modeToggle')?.addEventListener('click',()=>{const p=document.body.classList.toggle('phone-mode');document.body.classList.toggle('desktop-mode',!p);document.getElementById('modeLabel').textContent=p?'Phone':'Desktop';document.getElementById('modeIcon').textContent=p?'📱':'🖥';});
+  const user=Auth.getCurrentUser();
+  if(!user){setTimeout(()=>AuthUI.show('login'),400);return;}
+  render();
+  document.getElementById('clearAll')?.addEventListener('click',()=>{if(confirm('Clear all history?')){localStorage.removeItem('sc_history_'+user.id);render();showToast('History cleared');}});
+  function render(){
+    const hist=JSON.parse(localStorage.getItem('sc_history_'+user.id)||'[]');
+    const el=document.getElementById('histList');
+    if(!hist.length){el.innerHTML='<div class="empty-state"><p>No history yet.</p><a href="../index.html" class="btn-primary" style="display:inline-flex;text-decoration:none;gap:6px">Go to Studio</a></div>';return;}
+    el.innerHTML=hist.map((h,i)=>`<div class="hist-item"><div class="h-icon">🎵</div><div class="h-info"><div class="h-name">${h.fileName}</div><div class="h-meta">Cutoff: ${h.cutoff}Hz · ${(h.fileSize/1024).toFixed(1)}KB</div></div><span class="h-badge">${h.filter}</span><span class="h-date">${new Date(h.date).toLocaleDateString()}</span><button class="h-del" data-i="${i}">🗑</button></div>`).join('');
+    el.querySelectorAll('.h-del').forEach(b=>b.addEventListener('click',()=>{hist.splice(+b.dataset.i,1);localStorage.setItem('sc_history_'+user.id,JSON.stringify(hist));render();showToast('Removed');}));
+  }
+});
+function drawNavLogo(){const c=document.getElementById('navLogoCanvas');if(!c)return;const ctx=c.getContext('2d');const bars=[3,6,10,14,10,6,3,5,8,12,8,5,3];const gap=(32-bars.length*2)/(bars.length+1);bars.forEach((h,i)=>{const x=gap+i*(2+gap),y=(32-h)/2;const gr=ctx.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#00e5ff');gr.addColorStop(1,'#6d28d9');ctx.fillStyle=gr;ctx.fillRect(x,y,2,h);});}
+</script>
+</body></html>

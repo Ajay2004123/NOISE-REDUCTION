@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SoundClear – Audio Noise Reducer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body class="desktop-mode">
+
+<!-- ═══════════════════ NAVBAR ═══════════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-logo">
+      <canvas id="navLogoCanvas" width="32" height="32"></canvas>
+    </div>
+    <span class="brand-name">SoundClear</span>
+  </div>
+  <div class="nav-center" id="navCenter">
+    <a href="index.html" class="nav-link active">Studio</a>
+    <a href="pages/dashboard.html" class="nav-link">Dashboard</a>
+    <a href="pages/history.html" class="nav-link">History</a>
+  </div>
+  <div class="nav-right">
+    <button class="mode-toggle" id="modeToggle">
+      <span id="modeIcon">🖥</span>
+      <span class="mode-label" id="modeLabel">Desktop</span>
+    </button>
+    <!-- Guest state -->
+    <div id="navGuest" class="nav-auth-btns">
+      <button class="btn-ghost" id="navLoginBtn">Login</button>
+      <button class="btn-primary nav-signup" id="navSignupBtn">Sign Up</button>
+    </div>
+    <!-- Logged in state -->
+    <div id="navUser" class="user-pill" style="display:none">
+      <div class="user-avatar-ring">
+        <span class="user-avatar" id="userAvatar">?</span>
+      </div>
+      <span class="user-name" id="userNameNav">Guest</span>
+      <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="dropdown-header">
+          <span class="dropdown-name" id="dropName">User</span>
+          <span class="dropdown-email" id="dropEmail">email</span>
+        </div>
+        <a href="pages/profile.html">⚙ Profile</a>
+        <a href="pages/history.html">📁 History</a>
+        <a href="#" id="logoutBtn" class="logout-link">⎋ Logout</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section class="hero-section">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      AI-Powered Signal Processing
+    </div>
+    <h1 class="hero-title">Studio-Quality<br/><span class="accent-text">Noise Removal</span></h1>
+    <p class="hero-sub">Upload, record, trim — then apply FFT filters, spectral subtraction & Wiener filtering for crystal-clear audio.</p>
+    <!-- Live animated waveform bars in hero -->
+    <div class="hero-wave" id="heroWave">
+      <canvas id="heroWaveCanvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ MAIN APP ═══════════════════ -->
+<main class="app-container">
+
+  <!-- ── INPUT TABS: Upload / Record ── -->
+  <div class="card input-card">
+    <div class="input-tabs">
+      <button class="input-tab active" id="tabUpload" data-tab="upload">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload File
+      </button>
+      <button class="input-tab" id="tabRecord" data-tab="record">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 11-14 0"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        Record Voice
+      </button>
+    </div>
+
+    <!-- Upload Panel -->
+    <div class="input-panel" id="panelUpload">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77A5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/></svg>
+        </div>
+        <h3>Drop audio file here</h3>
+        <p>MP3, WAV, OGG, FLAC, M4A — up to 50MB</p>
+        <label class="btn-primary upload-label">
+          <input type="file" id="audioInput" accept="audio/*" hidden/>
+          Browse Files
+        </label>
+      </div>
+    </div>
+
+    <!-- Record Panel -->
+    <div class="input-panel" id="panelRecord" style="display:none">
+      <div class="record-panel">
+        <div class="record-visualizer">
+          <canvas id="recordCanvas" class="record-canvas"></canvas>
+          <div class="record-time" id="recordTime">0:00</div>
+        </div>
+        <div class="record-controls">
+          <button class="btn-record" id="startRecord">
+            <span class="record-dot"></span>
+            Start Recording
+          </button>
+          <button class="btn-record-stop" id="stopRecord" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            Stop
+          </button>
+          <button class="btn-secondary" id="playRecording" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+            Preview
+          </button>
+          <button class="btn-primary" id="useRecording" disabled>Use This Recording</button>
+        </div>
+        <p class="record-hint">🎙 Speak clearly — first 0.5s used as noise profile</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANIMATED LIVE WAVEFORM (shown after audio loaded) ── -->
+  <div class="card anim-waveform-card" id="animWaveCard" style="display:none">
+    <div class="anim-header">
+      <div class="anim-info">
+        <span class="file-name-badge" id="fileNameBadge">audio.wav</span>
+        <span class="file-dur" id="fileDurBadge">0:00</span>
+      </div>
+      <div class="anim-play-controls">
+        <button class="btn-play-main" id="mainPlayBtn">
+          <svg id="mainPlayIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        </button>
+        <div class="playback-time">
+          <span id="playCurrentTime">0:00</span>
+          <span style="color:var(--text3)">/</span>
+          <span id="playTotalTime">0:00</span>
+        </div>
+      </div>
+    </div>
+    <!-- ANIMATED PLAYHEAD WAVEFORM -->
+    <div class="anim-wave-wrap">
+      <canvas id="animWaveCanvas" class="anim-wave-canvas"></canvas>
+      <div class="playhead" id="playhead"></div>
+    </div>
+  </div>
+
+  <!-- ── TRIM SECTION ── -->
+  <div class="card trim-card" id="trimCard" style="display:none">
+    <div class="trim-header">
+      <h3 class="card-title">✂️ Trim Audio</h3>
+      <div class="trim-vals">
+        <span id="trimStartVal">0.00s</span>
+        <span style="color:var(--text3)">→</span>
+        <span id="trimEndVal">0.00s</span>
+        <span class="trim-dur" id="trimDur">(full)</span>
+      </div>
+    </div>
+    <!-- Waveform trimmer with handles -->
+    <div class="trim-container" id="trimContainer">
+      <canvas id="trimCanvas" class="trim-canvas"></canvas>
+      <div class="trim-overlay" id="trimOverlay">
+        <div class="trim-handle left" id="trimLeft">
+          <div class="handle-bar"></div>
+          <div class="handle-grip">⟪</div>
+        </div>
+        <div class="trim-selection" id="trimSelection"></div>
+        <div class="trim-handle right" id="trimRight">
+          <div class="handle-grip">⟫</div>
+          <div class="handle-bar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="trim-actions">
+      <button class="btn-primary" id="applyTrimBtn">✂️ Apply Trim</button>
+      <button class="btn-secondary" id="resetTrimBtn">↺ Reset Trim</button>
+    </div>
+  </div>
+
+  <!-- ── FILTER CONTROLS ── -->
+  <div class="card controls-card" id="controlsCard" style="display:none">
+    <h3 class="card-title">⚙️ Noise Filter Settings</h3>
+    <div class="controls-grid">
+      <div class="control-group">
+        <label>Filter Algorithm</label>
+        <select id="filterType" class="select-input">
+          <option value="spectral">⭐ Spectral Subtraction</option>
+          <option value="wiener">⭐ Wiener Filter (MMSE)</option>
+          <option value="lowpass">Low-Pass Filter</option>
+          <option value="highpass">High-Pass Filter</option>
+          <option value="bandpass">Band-Pass Filter</option>
+          <option value="notch">Notch (Hum Removal)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Cutoff: <span id="cutoffVal">1500</span> Hz</label>
+        <input type="range" id="cutoffFreq" min="100" max="8000" value="1500" class="range-input">
+      </div>
+      <div class="control-group">
+        <label>Noise Reduction: <span id="reductionVal">70</span>%</label>
+        <input type="range" id="noiseReduction" min="10" max="100" value="70" class="range-input">
+      </div>
+      <div class="control-group">
+        <label>Strength: <span id="strengthVal">3</span></label>
+        <input type="range" id="filterStrength" min="1" max="10" value="3" class="range-input">
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn-primary" id="processBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+        Process Audio
+      </button>
+      <button class="btn-secondary" id="resetBtn">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- ── BEFORE/AFTER WAVEFORMS ── -->
+  <div class="viz-grid" id="vizSection" style="display:none">
+    <div class="card viz-card">
+      <div class="viz-header">
+        <h3>Original Signal</h3>
+        <div class="tab-group">
+          <button class="tab-btn active" data-canvas="canvasOrigWave">Waveform</button>
+          <button class="tab-btn" data-canvas="canvasOrigSpec">Spectrum</button>
+        </div>
+      </div>
+      <canvas id="canvasOrigWave" class="viz-canvas"></canvas>
+      <canvas id="canvasOrigSpec" class="viz-canvas" style="display:none"></canvas>
+      <div class="viz-controls">
+        <button class="btn-sm" id="playOrig">▶ Play Original</button>
+        <span class="time-display" id="timeOrig">0:00</span>
+      </div>
+    </div>
+    <div class="card viz-card">
+      <div class="viz-header">
+        <h3>Processed Signal</h3>
+        <div class="tab-group">
+          <button class="tab-btn active" data-canvas="canvasProcWave">Waveform</button>
+          <button class="tab-btn" data-canvas="canvasProcSpec">Spectrum</button>
+        </div>
+      </div>
+      <canvas id="canvasProcWave" class="viz-canvas"></canvas>
+      <canvas id="canvasProcSpec" class="viz-canvas" style="display:none"></canvas>
+      <div class="viz-controls">
+        <button class="btn-sm" id="playProc" disabled>▶ Play Processed</button>
+        <span class="time-display" id="timeProc">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SNR METRICS ── -->
+  <div class="card metrics-card" id="metricsCard" style="display:none">
+    <h3 class="card-title">📊 Signal Analysis</h3>
+    <div class="metrics-grid">
+      <div class="metric-item">
+        <span class="metric-label">SNR Before</span>
+        <span class="metric-val" id="snrBefore">—</span>
+        <div class="metric-bar"><div class="metric-fill" id="snrBeforeFill" style="width:0%"></div></div>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">SNR After</span>
+        <span class="metric-val" id="snrAfter">—</span>
+        <div class="metric-bar"><div class="metric-fill good" id="snrAfterFill" style="width:0%"></div></div>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Noise Removed</span>
+        <span class="metric-val" id="noiseRemoved">—</span>
+        <div class="metric-bar"><div class="metric-fill accent" id="noiseRemovedFill" style="width:0%"></div></div>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Duration</span>
+        <span class="metric-val" id="fileDuration">—</span>
+        <div class="metric-bar"><div class="metric-fill neutral" id="durationFill" style="width:50%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EXPORT ── -->
+  <div class="card download-card" id="downloadCard" style="display:none">
+    <h3 class="card-title">💾 Export Processed Audio</h3>
+    <div class="export-grid">
+      <button class="btn-export" id="downloadWav">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download WAV
+      </button>
+      <button class="btn-export" id="downloadMp3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download MP3
+      </button>
+      <button class="btn-export save" id="saveHistory">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+        Save to History
+      </button>
+    </div>
+  </div>
+
+  <!-- Processing overlay -->
+  <div class="processing-overlay" id="processingOverlay" style="display:none">
+    <div class="processing-box">
+      <div class="proc-wave">
+        <canvas id="procWaveCanvas" width="200" height="60"></canvas>
+      </div>
+      <p id="processingMsg">Analyzing audio...</p>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="proc-sub" id="procSub">Please wait</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════════ AUTH MODAL ═══════════════════ -->
+<div class="auth-overlay" id="authModal" style="display:none">
+  <div class="auth-box">
+    <button class="auth-close" id="authClose">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+
+    <!-- Left decorative panel -->
+    <div class="auth-left">
+      <div class="auth-brand">
+        <div class="auth-logo-icon">◈</div>
+        <span>SoundClear</span>
+      </div>
+      <h2>Crystal-clear audio<br/>starts here.</h2>
+      <ul class="auth-features">
+        <li><span class="af-icon">🎙</span> Record & upload audio</li>
+        <li><span class="af-icon">✂️</span> Trim & edit clips</li>
+        <li><span class="af-icon">🔇</span> AI noise removal</li>
+        <li><span class="af-icon">📁</span> Processing history</li>
+      </ul>
+      <div class="auth-wave-deco">
+        <canvas id="authWaveCanvas" width="260" height="60"></canvas>
+      </div>
+    </div>
+
+    <!-- Right form panel -->
+    <div class="auth-right">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="authTabLogin">Login</button>
+        <button class="auth-tab" id="authTabSignup">Sign Up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="authLoginForm">
+        <h3 class="auth-form-title">Welcome back 👋</h3>
+        <p class="auth-form-sub">Sign in to your SoundClear account</p>
+
+        <div class="form-field">
+          <label>Email address</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="loginEmail" class="form-input" placeholder="you@example.com"/>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            <input type="password" id="loginPass" class="form-input" placeholder="Enter password"/>
+            <button class="eye-btn" id="loginEye" type="button">👁</button>
+          </div>
+        </div>
+        <div class="form-error" id="loginError"></div>
+        <button class="btn-auth" id="loginSubmit">
+          <span>Sign In</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <div class="auth-divider"><span>or try demo</span></div>
+        <button class="btn-demo" id="demoLogin">Use Demo Account</button>
+        <p class="auth-switch">Don't have an account? <a href="#" id="switchToSignup">Sign up free →</a></p>
+      </div>
+
+      <!-- SIGNUP -->
+      <div id="authSignupForm" style="display:none">
+        <h3 class="auth-form-title">Create account ✨</h3>
+        <p class="auth-form-sub">Join thousands of creators</p>
+
+        <div class="form-field">
+          <label>Full name</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="signupName" class="form-input" placeholder="Jane Doe"/>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Email address</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <input type="email" id="signupEmail" class="form-input" placeholder="you@example.com"/>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            <input type="password" id="signupPass" class="form-input" placeholder="Min 8 characters"/>
+            <button class="eye-btn" id="signupEye" type="button">👁</button>
+          </div>
+          <div class="password-strength" id="pwStrength">
+            <div class="pw-bars">
+              <div class="pw-bar" id="pwb1"></div>
+              <div class="pw-bar" id="pwb2"></div>
+              <div class="pw-bar" id="pwb3"></div>
+              <div class="pw-bar" id="pwb4"></div>
+            </div>
+            <span class="pw-label" id="pwLabel">Enter password</span>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Confirm password</label>
+          <div class="input-wrap">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/></svg>
+            <input type="password" id="signupConfirm" class="form-input" placeholder="Repeat password"/>
+          </div>
+        </div>
+        <div class="form-error" id="signupError"></div>
+        <button class="btn-auth" id="signupSubmit">
+          <span>Create Account</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <p class="auth-switch">Already have an account? <a href="#" id="switchToLogin">Sign in →</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>SoundClear &mdash; FFT Signal Processing Studio &nbsp;|&nbsp; Web Audio API</p>
+</footer>
+
+<script src="js/auth.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/trim.js"></script>
+<script src="js/recorder.js"></script>
+</body>
+</html>
